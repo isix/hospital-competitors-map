@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Hospital Competitor Map</title>
+    <link rel="stylesheet" href="styles.css">
+    <!-- Leaflet CSS -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <!-- Leaflet JavaScript -->
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>Hospital Competitor Mapping Tool</h1>
+            <p>Enter a reference address and competitor addresses to visualize distances</p>
+        </header>
+
+        <div class="main-content">
+            <div class="input-section">
+                <div class="form-group">
+                    <h3>Reference Address</h3>
+                    <div class="input-row">
+                        <input type="text" id="reference-address" placeholder="Enter reference address">
+                        <button id="set-reference-btn">Set Reference</button>
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <h3>Competitor Addresses</h3>
+                    <div class="input-row">
+                        <input type="text" id="competitor-address" placeholder="Enter competitor address">
+                        <button id="add-competitor-btn">Add Competitor</button>
+                    </div>
+                    <button id="clear-all-btn">Clear All</button>
+                </div>
+            </div>
+
+            <div class="map-section">
+                <div id="map"></div>
+            </div>
+
+            <div class="results-section">
+                <h3>Distance Results</h3>
+                <div id="results-container">
+                    <p>No distances calculated yet</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="script.js"></script>
+</body>
+</html>
