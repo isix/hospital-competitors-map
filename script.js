@@ -32,6 +32,13 @@ document.addEventListener("DOMContentLoaded", function() {
             addCompetitorAddress();
         }
     });
+    
+    // Add event listeners for export/import buttons
+    document.getElementById("export-btn").addEventListener("click", exportData);
+    document.getElementById("import-file").addEventListener("change", importData);
+    
+    // Initialize the results header
+    updateResultsHeader();
 });
 
 // Function to geocode an address using Nominatim API
@@ -82,7 +89,7 @@ function setReferenceAddress() {
         
         // Create new reference marker (blue)
         referenceMarker = L.marker([location.lat, location.lng], {
-            title: "Reference Location"
+            title: address  // Use the address as the title for hover
         }).addTo(map);
         
         // Use a blue icon for the reference marker
@@ -102,6 +109,9 @@ function setReferenceAddress() {
         // Recalculate distances for all competitor markers
         recalculateDistances();
         
+        // Update the results panel header
+        updateResultsHeader();
+        
         console.log("Reference address set:", address);
     });
 }
@@ -109,7 +119,9 @@ function setReferenceAddress() {
 // Function to add a competitor address
 function addCompetitorAddress() {
     const addressInput = document.getElementById("competitor-address");
+    const labelInput = document.getElementById("competitor-label");
     const address = addressInput.value.trim();
+    const label = labelInput.value.trim() || address; // Use the address as label if no label provided
     
     if (!address) {
         alert("Please enter a competitor address");
@@ -124,7 +136,7 @@ function addCompetitorAddress() {
         
         // Create new competitor marker (red)
         const competitorMarker = L.marker([location.lat, location.lng], {
-            title: "Competitor Location"
+            title: label  // Use the label as the title for hover
         }).addTo(map);
         
         // Use a red icon for the competitor marker
@@ -135,10 +147,11 @@ function addCompetitorAddress() {
             iconAnchor: [12, 12]
         }));
         
-        // Store the marker with its address
+        // Store the marker with its address and label
         competitorMarkers.push({
             marker: competitorMarker,
             address: address,
+            label: label,
             location: location
         });
         
@@ -149,13 +162,14 @@ function addCompetitorAddress() {
             // Calculate and display distance
             const distance = calculateDistance(referenceMarker.getLatLng(), competitorMarker.getLatLng());
             addDistanceOverlay(referenceMarker.getLatLng(), competitorMarker.getLatLng(), distance);
-            updateResultsPanel(address, distance);
+            updateResultsPanel(label, distance);
         }
         
-        // Clear the input field
+        // Clear the input fields
         addressInput.value = "";
+        labelInput.value = "";
         
-        console.log("Competitor address added:", address);
+        console.log("Competitor address added:", address, "with label:", label);
     });
 }
 
@@ -200,21 +214,21 @@ function addDistanceOverlay(pos1, pos2, distance) {
 }
 
 // Function to update the results panel
-function updateResultsPanel(address, distance) {
+function updateResultsPanel(label, distance) {
     const container = document.getElementById("results-container");
     
     // Create a new distance item
     const distanceItem = document.createElement("div");
     distanceItem.className = "distance-item";
     
-    const addressSpan = document.createElement("span");
-    addressSpan.textContent = address;
+    const labelSpan = document.createElement("span");
+    labelSpan.textContent = label;
     
     const distanceSpan = document.createElement("span");
     distanceSpan.className = "distance-value";
     distanceSpan.textContent = `${distance} km`;
     
-    distanceItem.appendChild(addressSpan);
+    distanceItem.appendChild(labelSpan);
     distanceItem.appendChild(distanceSpan);
     
     // If this is the first item, clear the placeholder
@@ -257,7 +271,7 @@ function updateResultsPanelAll() {
     competitorMarkers.forEach(competitor => {
         if (referenceMarker) {
             const distance = calculateDistance(referenceMarker.getLatLng(), L.latLng(competitor.location));
-            updateResultsPanel(competitor.address, distance);
+            updateResultsPanel(competitor.label, distance);
         }
     });
 }
@@ -278,6 +292,9 @@ function clearPolylines() {
     
     // Clear results panel
     document.getElementById("results-container").innerHTML = "<p>No distances calculated yet</p>";
+    
+    // Update the results header
+    updateResultsHeader();
 }
 
 // Function to clear all markers, polylines and results
@@ -300,6 +317,174 @@ function clearAll() {
     // Reset input fields
     document.getElementById("reference-address").value = "";
     document.getElementById("competitor-address").value = "";
+    document.getElementById("competitor-label").value = "";
+    
+    // Update the results panel header
+    updateResultsHeader();
     
     console.log("All markers and data cleared");
+}
+
+// Function to export data as JSON
+function exportData() {
+    const data = {
+        referenceAddress: document.getElementById("reference-address").value,
+        competitors: competitorMarkers.map(competitor => ({
+            address: competitor.address,
+            label: competitor.label,
+            location: competitor.location
+        }))
+    };
+    
+    const dataStr = JSON.stringify(data, null, 2);
+    const dataUri = 'data:application/json;charset=utf-8,'+ encodeURIComponent(dataStr);
+    
+    const exportFileDefaultName = 'hospital_competitors_map_data.json';
+    
+    const linkElement = document.createElement('a');
+    linkElement.setAttribute('href', dataUri);
+    linkElement.setAttribute('download', exportFileDefaultName);
+    linkElement.click();
+}
+
+// Function to import data from JSON
+function importData(event) {
+    const file = event.target.files[0];
+    if (!file) return;
+    
+    const reader = new FileReader();
+    reader.onload = function(e) {
+        try {
+            const data = JSON.parse(e.target.result);
+            
+            // Clear existing data
+            clearAll();
+            
+            // Set reference address if available
+            if (data.referenceAddress) {
+                document.getElementById("reference-address").value = data.referenceAddress;
+                
+                // Geocode and set the reference marker
+                geocodeAddress(data.referenceAddress, (location, error) => {
+                    if (error) {
+                        console.error("Error geocoding reference address from imported data:", error);
+                        // Still process competitors even if reference fails
+                        processCompetitors(data.competitors || []);
+                        // Update the results header even if reference failed
+                        updateResultsHeader();
+                        return;
+                    }
+                    
+                    // Create new reference marker (blue)
+                    referenceMarker = L.marker([location.lat, location.lng], {
+                        title: data.referenceAddress
+                    }).addTo(map);
+                    
+                    // Use a blue icon for the reference marker
+                    referenceMarker.setIcon(L.divIcon({
+                        className: 'custom-icon',
+                        html: '<div style="background-color: #0000FF; width: 24px; height: 24px; border-radius: 50%; border: 2px solid white; display: flex; align-items: center; justify-content: center;"><div style="background-color: white; width: 8px; height: 8px; border-radius: 50%;"></div></div>',
+                        iconSize: [24, 24],
+                        iconAnchor: [12, 12]
+                    }));
+                    
+                    // Adjust map to show the reference location
+                    map.setView([location.lat, location.lng], 15);
+                    
+                    // Process competitors after reference is set
+                    processCompetitors(data.competitors || []);
+                    
+                    // Update the results header
+                    updateResultsHeader();
+                    
+                    // Fit bounds to show all markers if there are competitors
+                    if (competitorMarkers.length > 0) {
+                        const group = new L.featureGroup([
+                            referenceMarker,
+                            ...competitorMarkers.map(c => c.marker)
+                        ]);
+                        map.fitBounds(group.getBounds().pad(0.1)); // Add 10% padding
+                    } else {
+                        // If no competitors, just center on the reference marker
+                        map.setView([location.lat, location.lng], 15);
+                    }
+                });
+            } else {
+                // If no reference address, just process competitors
+                processCompetitors(data.competitors || []);
+            }
+            
+            // Helper function to process competitors after reference is set
+            function processCompetitors(comps) {
+                if (comps && Array.isArray(comps)) {
+                    // Clear the results container before adding new entries
+                    const container = document.getElementById("results-container");
+                    container.innerHTML = "";
+                    
+                    comps.forEach(competitorData => {
+                        // Create marker directly from imported data (no need to geocode again)
+                        const competitorMarker = L.marker([competitorData.location.lat, competitorData.location.lng], {
+                            title: competitorData.label
+                        }).addTo(map);
+                        
+                        // Use a red icon for the competitor marker
+                        competitorMarker.setIcon(L.divIcon({
+                            className: 'custom-icon',
+                            html: '<div style="background-color: #FF0000; width: 24px; height: 24px; border-radius: 50%; border: 2px solid white; display: flex; align-items: center; justify-content: center;"><div style="background-color: white; width: 8px; height: 8px; border-radius: 50%;"></div></div>',
+                            iconSize: [24, 24],
+                            iconAnchor: [12, 12]
+                        }));
+                        
+                        // Store the marker with its address and label
+                        competitorMarkers.push({
+                            marker: competitorMarker,
+                            address: competitorData.address,
+                            label: competitorData.label,
+                            location: competitorData.location
+                        });
+                        
+                        // Draw a line from reference to this competitor if reference exists
+                        if (referenceMarker) {
+                            drawLine(referenceMarker.getLatLng(), competitorMarker.getLatLng());
+                            
+                            // Calculate and display distance
+                            const distance = calculateDistance(referenceMarker.getLatLng(), competitorMarker.getLatLng());
+                            addDistanceOverlay(referenceMarker.getLatLng(), competitorMarker.getLatLng(), distance);
+                            updateResultsPanel(competitorData.label, distance);
+                        }
+                    });
+                    
+                    // Update the results header after importing all competitors
+                    updateResultsHeader();
+                    
+                    // If no competitors were added, show the default message
+                    if (comps.length === 0 && container.innerHTML === "") {
+                        container.innerHTML = "<p>No distances calculated yet</p>";
+                    }
+                } else {
+                    // If no competitors, show the default message
+                    const container = document.getElementById("results-container");
+                    container.innerHTML = "<p>No distances calculated yet</p>";
+                }
+            }
+        } catch (error) {
+            alert("Error parsing imported JSON file: " + error.message);
+        }
+        
+        // Clear the file input
+        event.target.value = '';
+    };
+    reader.readAsText(file);
+}
+
+// Function to update the results panel header with reference address
+function updateResultsHeader() {
+    const referenceAddress = document.getElementById("reference-address").value;
+    const header = document.querySelector('.results-section h3');
+    
+    if (referenceAddress) {
+        header.innerHTML = `Distance Results from: <span title="${referenceAddress}">${referenceAddress.substring(0, 30)}${referenceAddress.length > 30 ? '...' : ''}</span>`;
+    } else {
+        header.innerHTML = 'Distance Results';
+    }
 }

@@ -24,14 +24,19 @@ This web application allows you to visualize the distance between a reference ad
 ## How to Use
 
 1. Enter a reference address in the "Reference Address" field and click "Set Reference"
-2. Add competitor addresses one by one in the "Competitor Addresses" field and click "Add Competitor"
+2. Add competitor addresses one by one:
+   - Enter the competitor address in the "Competitor Addresses" field
+   - Optionally enter a label for the competitor in the "Competitor Label" field (if no label is provided, the address will be used as the label)
+   - Click "Add Competitor"
 3. The map will display:
-   - A blue marker for the reference location
-   - Red markers for each competitor location
+   - A blue marker for the reference location (hover to see the reference address)
+   - Red markers for each competitor location (hover to see the competitor label)
    - Blue lines connecting the reference to each competitor
    - Distance labels displayed near each line
-4. The "Distance Results" panel shows the calculated distances
-5. Use "Clear All" to reset the map and start over
+4. The "Distance Results" panel shows the calculated distances with the competitor labels, and the reference address is shown in the header
+5. Use the "Export" button to save your data as a JSON file
+6. Use the "Import" button to load previously saved data from a JSON file
+7. Use "Clear All" to reset the map and start over
 
 ## Files Included
 
@@ -53,10 +58,3 @@ This web application allows you to visualize the distance between a reference ad
 - Check browser console for any error messages
 - Note that Nominatim has usage limits - if you're making many requests, consider using a commercial geocoding service
 - If addresses aren't found, try using more specific addresses (including city, state, country)
-
-## Project Information
-
-```
-    Author: Isaias V. Prestes
-    Repository: https://github.com/isix/hospital-competitors-map.git (https://github.com/isix/hospital-competitors-map.git)
-```

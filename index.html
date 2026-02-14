@@ -31,9 +31,19 @@
                     <h3>Competitor Addresses</h3>
                     <div class="input-row">
                         <input type="text" id="competitor-address" placeholder="Enter competitor address">
+                    </div>
+                    <div class="input-row">
+                        <input type="text" id="competitor-label" placeholder="Enter competitor label (optional)">
+                    </div>
+                    <div class="input-row space-between">
                         <button id="add-competitor-btn">Add Competitor</button>
                     </div>
                     <button id="clear-all-btn">Clear All</button>
+                    <div class="export-import-buttons">
+                        <button id="export-btn" title="Export data as JSON">Export</button>
+                        <label for="import-file" class="import-btn" title="Import data from JSON">Import</label>
+                        <input type="file" id="import-file" accept=".json" style="display: none;">
+                    </div>
                 </div>
             </div>
 
